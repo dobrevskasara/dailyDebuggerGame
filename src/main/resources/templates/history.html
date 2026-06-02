@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Историја — Daily Debugger</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{background:#1e1e2e;color:#cdd6f4;font-family:'JetBrains Mono','Courier New',monospace;min-height:100vh}
+        .topbar{background:#181825;border-bottom:1px solid #313244;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-title{font-size:.95rem;font-weight:700;color:#cba6f7}
+        .topbar-nav{display:flex;gap:8px}
+        .nav-btn{font-family:inherit;font-size:.72rem;padding:4px 12px;border-radius:4px;border:1px solid #45475a;background:transparent;color:#cdd6f4;text-decoration:none}
+        .nav-btn:hover{border-color:#cba6f7;background:rgba(203,166,247,.08)}
+        .nav-btn.danger{border-color:#f38ba8;color:#f38ba8}
+        .wrap{max-width:700px;margin:40px auto;padding:0 16px}
+        .page-title{font-size:1.1rem;font-weight:700;color:#cba6f7;margin-bottom:20px}
+        .card{background:#181825;border:1px solid #313244;border-radius:12px;overflow:hidden}
+        .card-head{background:#24273a;border-bottom:1px solid #313244;padding:14px 20px;font-size:.85rem;color:#6c7086;display:flex;justify-content:space-between}
+        .history-row{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;padding:12px 20px;border-bottom:1px solid #1e1e2e;font-size:.82rem;gap:12px}
+        .history-row:last-child{border-bottom:none}
+        .history-row:hover{background:#1e1e2e}
+        .puzzle-id{color:#cba6f7;font-weight:700}
+        .date{color:#6c7086;font-size:.75rem;margin-top:2px}
+        .badge-ok  {background:#1a3d24;border:1px solid #a6e3a1;color:#a6e3a1;padding:3px 12px;border-radius:20px;font-size:.72rem;white-space:nowrap}
+        .badge-fail{background:#3d1a1a;border:1px solid #f38ba8;color:#f38ba8;padding:3px 12px;border-radius:20px;font-size:.72rem;white-space:nowrap}
+        .empty{text-align:center;padding:40px;color:#45475a;font-size:.85rem}
+        .total-score{color:#a6e3a1;font-weight:700}
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <div class="topbar-title">🐛 DAILY DEBUGGER</div>
+    <div class="topbar-nav">
+        <a href="/game"             class="nav-btn">Играј</a>
+        <a href="/game/leaderboard" class="nav-btn">Ранг Листа</a>
+        <a href="/game/logout"      class="nav-btn danger">Одјава</a>
+    </div>
+</div>
+
+<div class="wrap">
+    <div class="page-title">📅 Историја — <span th:text="${username}"></span></div>
+    <div class="card">
+        <div class="card-head">
+            <span>Вкупно игри: <strong th:text="${#lists.size(history)}" style="color:#cdd6f4"></strong></span>
+            <span>Точни: <strong class="total-score"
+                th:text="${#lists.size(history.?[correct == true])} + ' × 10 = ' + (${#lists.size(history.?[correct == true])} * 10) + ' поени'">
+            </strong></span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(history)}" class="empty">
+            Сè уште нема одиграни игри. Оди играј! 🐛
+        </div>
+
+        <div th:each="item : ${history}" class="history-row">
+            <div>
+                <div class="puzzle-id">Предизвик #<span th:text="${item.puzzle.dayNumber}"></span></div>
+                <div class="date" th:text="${item.solvedDate}"></div>
+            </div>
+            <div style="color:#6c7086;font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                 th:text="${item.puzzle.solution}"></div>
+            <span th:if="${item.correct}"  class="badge-ok">✓ Точно +10</span>
+            <span th:if="${!item.correct}" class="badge-fail">✗ Неточно</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

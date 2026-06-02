@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Најава — Daily Debugger</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{background:#1e1e2e;color:#cdd6f4;font-family:'JetBrains Mono','Courier New',monospace;min-height:100vh;display:flex;flex-direction:column}
+        .topbar{background:#181825;border-bottom:1px solid #313244;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-title{font-size:.95rem;font-weight:700;color:#cba6f7}
+        .nav-btn{font-family:inherit;font-size:.72rem;padding:4px 12px;border-radius:4px;border:1px solid #45475a;background:transparent;color:#cdd6f4;text-decoration:none}
+        .nav-btn:hover{border-color:#cba6f7;background:rgba(203,166,247,.08)}
+        .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 16px}
+        .tabs{display:flex;gap:0;margin-bottom:0}
+        .tab-btn{font-family:inherit;font-size:.82rem;padding:10px 28px;border:1px solid #313244;background:#181825;color:#6c7086;cursor:pointer;transition:all .15s}
+        .tab-btn:first-child{border-radius:8px 0 0 0}
+        .tab-btn:last-child{border-radius:0 8px 0 0}
+        .tab-btn.active{background:#24273a;color:#cba6f7;border-bottom-color:#24273a;font-weight:700}
+        .card{background:#24273a;border:1px solid #313244;border-radius:0 8px 8px 8px;padding:32px;width:100%;max-width:400px}
+        .tab-form{display:none}
+        .tab-form.active{display:block}
+        label{display:block;font-size:.75rem;color:#6c7086;margin-bottom:6px;margin-top:16px}
+        label:first-of-type{margin-top:0}
+        input{width:100%;font-family:inherit;font-size:.85rem;background:#1e1e2e;border:1px solid #45475a;border-radius:6px;color:#cdd6f4;padding:9px 12px;outline:none}
+        input:focus{border-color:#cba6f7}
+        .btn{width:100%;font-family:inherit;font-size:.88rem;font-weight:700;padding:11px;border-radius:6px;border:none;cursor:pointer;margin-top:20px;letter-spacing:.5px;transition:opacity .15s}
+        .btn-login{background:#cba6f7;color:#1e1e2e}
+        .btn-register{background:#a6e3a1;color:#1e1e2e}
+        .btn:hover{opacity:.85}
+        .alert{background:#3d1a1a;border:1px solid #f38ba8;color:#f38ba8;padding:10px 14px;border-radius:6px;font-size:.78rem;margin-bottom:16px}
+        .alert.success{background:#1a3d24;border-color:#a6e3a1;color:#a6e3a1}
+        .anon{text-align:center;margin-top:16px;font-size:.75rem}
+        .anon a{color:#6c7086;text-decoration:none}
+        .anon a:hover{color:#cba6f7}
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <div class="topbar-title">🐛 DAILY DEBUGGER</div>
+    <a href="/game" class="nav-btn">← Назад</a>
+</div>
+<div class="wrap">
+    <div>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('login')">Најава</button>
+            <button class="tab-btn" onclick="showTab('register')">Регистрација</button>
+        </div>
+        <div class="card">
+
+
+            <div class="tab-form active" id="tab-login">
+                <div th:if="${loginError}" class="alert" th:text="${loginError}"></div>
+                <form th:action="@{/game/login}" method="post">
+                    <label>Корисничко име</label>
+                    <input type="text" name="username" autocomplete="username" required autofocus/>
+                    <label>Лозинка</label>
+                    <input type="password" name="password" autocomplete="current-password" required/>
+                    <button type="submit" class="btn btn-login">Најави се</button>
+                </form>
+            </div>
+
+
+            <div class="tab-form" id="tab-register">
+                <div th:if="${registerError}"  class="alert"         th:text="${registerError}"></div>
+                <div th:if="${registerSuccess}" class="alert success" th:text="${registerSuccess}"></div>
+                <form th:action="@{/game/register}" method="post">
+                    <label>Корисничко име</label>
+                    <input type="text" name="username" autocomplete="username" required/>
+                    <label>Лозинка</label>
+                    <input type="password" name="password" autocomplete="new-password" required/>
+                    <label>Потврди лозинка</label>
+                    <input type="password" name="confirmPassword" autocomplete="new-password" required/>
+                    <button type="submit" class="btn btn-register">Регистрирај се</button>
+                </form>
+            </div>
+
+            <div class="anon"><a href="/game">Продолжи анонимно →</a></div>
+        </div>
+    </div>
+</div>
+<script>
+function showTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+    document.getElementById('tab-login').classList.toggle('active', tab==='login');
+    document.getElementById('tab-register').classList.toggle('active', tab==='register');
+}
+
+const hasRegister = /*[[${registerError != null or registerSuccess != null}]]*/ false;
+if (hasRegister) showTab('register');
+</script>
+</body>
+</html>

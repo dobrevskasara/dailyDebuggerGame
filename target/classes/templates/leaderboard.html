@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Ранг Листа — Daily Debugger</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{background:#1e1e2e;color:#cdd6f4;font-family:'JetBrains Mono','Courier New',monospace;min-height:100vh}
+        .topbar{background:#181825;border-bottom:1px solid #313244;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-title{font-size:.95rem;font-weight:700;color:#cba6f7}
+        .topbar-nav{display:flex;gap:8px}
+        .nav-btn{font-family:inherit;font-size:.72rem;padding:4px 12px;border-radius:4px;border:1px solid #45475a;background:transparent;color:#cdd6f4;text-decoration:none}
+        .nav-btn:hover{border-color:#cba6f7;background:rgba(203,166,247,.08)}
+        .nav-btn.danger{border-color:#f38ba8;color:#f38ba8}
+        .wrap{max-width:600px;margin:40px auto;padding:0 16px}
+        .page-title{font-size:1.1rem;font-weight:700;color:#f9e2af;margin-bottom:20px}
+        .card{background:#181825;border:1px solid #313244;border-radius:12px;overflow:hidden}
+        .card-head{background:#24273a;border-bottom:1px solid #313244;padding:14px 20px;font-size:.85rem;color:#6c7086}
+        .lb-row{display:grid;grid-template-columns:40px 1fr 80px;align-items:center;padding:12px 20px;border-bottom:1px solid #1e1e2e;font-size:.85rem;gap:10px}
+        .lb-row:last-child{border-bottom:none}
+        .lb-row:hover{background:#1e1e2e}
+        .lb-row.me{background:#24273a;border-left:3px solid #cba6f7}
+        .rank{color:#585b70;font-weight:700;font-size:.8rem}
+        .rank.gold  {color:#f9e2af}
+        .rank.silver{color:#bac2de}
+        .rank.bronze{color:#fab387}
+        .uname{font-weight:600}
+        .uname.me{color:#cba6f7}
+        .score{text-align:right;color:#a6e3a1;font-weight:700}
+        .empty{text-align:center;padding:40px;color:#45475a;font-size:.85rem}
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <div class="topbar-title">🐛 DAILY DEBUGGER</div>
+    <div class="topbar-nav">
+        <a href="/game" class="nav-btn">Играј</a>
+        <a th:if="${username != 'Анонимен'}" href="/game/history" class="nav-btn">Историја</a>
+        <a th:if="${username == 'Анонимен'}" href="/game/login"   class="nav-btn" style="border-color:#cba6f7;color:#cba6f7">Најави се</a>
+        <a th:if="${username != 'Анонимен'}" href="/game/logout"  class="nav-btn danger">Одјава</a>
+    </div>
+</div>
+
+<div class="wrap">
+    <div class="page-title">🏆 Ранг Листа</div>
+    <div class="card">
+        <div class="card-head">Топ 10 програмери · Логиран: <span th:text="${username}" style="color:#cdd6f4"></span></div>
+
+        <div th:if="${#lists.isEmpty(leaderboard)}" class="empty">Сè уште нема играчи на листата.</div>
+
+        <div th:each="user, iter : ${leaderboard}"
+             th:class="${user.username == username} ? 'lb-row me' : 'lb-row'">
+
+
+            <div th:class="${iter.count == 1} ? 'rank gold' : (${iter.count == 2} ? 'rank silver' : (${iter.count == 3} ? 'rank bronze' : 'rank'))">
+                <span th:text="${iter.count == 1} ? '🥇' : (${iter.count == 2} ? '🥈' : (${iter.count == 3} ? '🥉' : '#' + ${iter.count}))"></span>
+            </div>
+
+
+            <div th:class="${user.username == username} ? 'uname me' : 'uname'">
+                <span th:text="${user.username}"></span>
+                <span th:if="${user.username == username}" style="font-size:.7rem;color:#6c7086"> ← ти</span>
+            </div>
+
+
+            <div class="score" th:text="${user.score + ' поени'}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Daily Debugger</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{background:#1e1e2e;color:#cdd6f4;font-family:'JetBrains Mono','Courier New',monospace;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+        .topbar{background:#181825;border-bottom:1px solid #313244;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+        .topbar-left{display:flex;flex-direction:column;gap:2px}
+        .topbar-title{font-size:.95rem;font-weight:700;color:#cba6f7;letter-spacing:1px}
+        .topbar-sub{font-size:.72rem;color:#6c7086}
+        .topbar-nav{display:flex;gap:8px}
+        .nav-btn{font-family:inherit;font-size:.72rem;padding:4px 12px;border-radius:4px;border:1px solid #45475a;background:transparent;color:#cdd6f4;text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s}
+        .nav-btn:hover{border-color:#cba6f7;background:rgba(203,166,247,.08)}
+        .nav-btn.primary{background:#cba6f7;color:#1e1e2e;border-color:#cba6f7}
+        .nav-btn.danger{border-color:#f38ba8;color:#f38ba8}
+        .layout{display:flex;flex:1;overflow:hidden;position:relative}
+        .left-panel{width:190px;flex-shrink:0;background:#181825;border-right:1px solid #313244;display:flex;flex-direction:column;overflow:hidden}
+        .word-input-wrap{padding:10px;border-bottom:1px solid #313244;flex-shrink:0}
+        #word-input{width:100%;font-family:inherit;font-size:.85rem;background:#1e1e2e;border:1px solid #45475a;border-radius:4px;color:#cdd6f4;padding:6px 10px;outline:none}
+        #word-input:focus{border-color:#cba6f7}
+        #word-input:disabled{opacity:.4;cursor:not-allowed}
+        #word-input::placeholder{color:#585b70;font-size:.75rem}
+        .guessed-list{flex:1;overflow-y:auto;padding:4px 0}
+        .guessed-item{display:flex;justify-content:space-between;align-items:center;padding:3px 12px;font-size:.78rem;color:#6c7086}
+        .guessed-item.hit{color:#a6e3a1}
+        .guessed-item.miss{color:#45475a;text-decoration:line-through}
+        .guessed-item .cnt{font-size:.7rem}
+
+        .overlay{position:absolute;inset:0;background:rgba(30,30,46,.96);display:flex;align-items:center;justify-content:center;z-index:100}
+        .overlay-box{text-align:center;max-width:440px;padding:36px;background:#24273a;border-radius:16px;border:1px solid #313244}
+        .overlay-box h2{font-size:1.3rem;margin-bottom:10px;font-weight:700}
+        .overlay-box p{font-size:.8rem;color:#6c7086;margin-bottom:20px;line-height:1.8}
+        .start-btn{font-family:inherit;font-size:1rem;font-weight:700;background:#cba6f7;color:#1e1e2e;border:none;border-radius:8px;padding:12px 40px;cursor:pointer;letter-spacing:1px;transition:opacity .15s,transform .1s}
+        .start-btn:hover{opacity:.85;transform:scale(1.04)}
+        .win-solution{font-size:1.4rem;color:#cba6f7;font-weight:700;margin:8px 0 4px;letter-spacing:1px}
+        .btn-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+        .ol{display:inline-block;font-family:inherit;font-size:.82rem;padding:8px 20px;border-radius:6px;border:1px solid;text-decoration:none;transition:background .15s}
+        .ol-green{border-color:#a6e3a1;color:#a6e3a1}.ol-green:hover{background:rgba(166,227,161,.1)}
+        .ol-purple{border-color:#cba6f7;color:#cba6f7}.ol-purple:hover{background:rgba(203,166,247,.1)}
+
+        .submitting{display:none;position:absolute;inset:0;background:rgba(30,30,46,.7);align-items:center;justify-content:center;z-index:200}
+        .submitting.show{display:flex}
+        .spinner{width:36px;height:36px;border:3px solid #45475a;border-top-color:#cba6f7;border-radius:50%;animation:spin .7s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .code-wrap{flex:1;overflow:auto;padding:20px 28px}
+        .code-content{font-size:.88rem;line-height:2.1;white-space:pre-wrap;word-break:break-word}
+        .blank{display:inline-block;background:#313244;border-radius:3px;vertical-align:middle;height:1.25em;min-width:18px}
+        .blank.revealed{background:transparent;color:#a6e3a1;font-weight:600;height:auto}
+        .blank.is-solution{background:transparent;color:#cba6f7;font-weight:700;height:auto}
+
+        .statusbar{background:#181825;border-top:1px solid #313244;padding:5px 16px;font-size:.72rem;color:#585b70;display:flex;gap:20px;align-items:center;flex-shrink:0}
+        .statusbar span{color:#cdd6f4}
+        #timer-val{color:#f9e2af;font-weight:700}
+        #timer-val.done{color:#a6e3a1}
+        #real-form{display:none}
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="topbar-title">🐛 DAILY DEBUGGER</div>
+        <div class="topbar-sub">Предизвик #<span th:text="${puzzle.dayNumber}">?</span> &nbsp;·&nbsp; <span th:text="${username}">Корисник</span></div>
+    </div>
+    <div class="topbar-nav">
+        <a href="/game"             class="nav-btn">Играј</a>
+        <a href="/game/leaderboard" class="nav-btn">Ранг Листа</a>
+        <a th:if="${username != 'Анонимен'}" href="/game/history" class="nav-btn">Историја</a>
+        <a th:if="${username == 'Анонимен'}" href="/game/login"   class="nav-btn primary">Најави се</a>
+        <a th:if="${username != 'Анонимен'}" href="/game/logout"  class="nav-btn danger">Одјава</a>
+    </div>
+</div>
+
+<div class="layout">
+
+
+    <div class="overlay" th:if="${hasGuessed != null and hasGuessed and isCorrect}">
+        <div class="overlay-box">
+            <h2 style="color:#a6e3a1">🎉 Браво! Точно!</h2>
+            <div class="win-solution" th:text="${puzzle.solution}"></div>
+            <p>
+                Предизвик #<span th:text="${puzzle.dayNumber}">?</span> е успешно решен!<br>
+                <span th:if="${username != 'Анонимен'}" style="color:#a6e3a1">✓ +10 поени додадени на твојот профил.</span>
+                <span th:if="${username == 'Анонимен'}" style="color:#f9e2af">Најави се за да зачувуваш поени!</span>
+            </p>
+            <div class="btn-row">
+                <a href="/game"             class="ol ol-green">↩ Нова игра</a>
+                <a href="/game/leaderboard" class="ol ol-purple">🏆 Ранг Листа</a>
+                <a th:if="${username != 'Анонимен'}" href="/game/history" class="ol ol-purple">📅 Историја</a>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="overlay" id="start-overlay" th:unless="${hasGuessed != null and hasGuessed}">
+        <div class="overlay-box">
+            <h2 style="color:#cba6f7">🐛 Предизвик #<span th:text="${puzzle.dayNumber}">?</span></h2>
+            <p>Погоди ги скриените зборови во кодот.<br>
+               Пишувај зборови — ако постојат, се прикажуваат.<br>
+               Погоди го <strong style="color:#cba6f7">решението</strong> за да завршиш!</p>
+            <button class="start-btn" onclick="startGame()">▶ СТАРТ</button>
+        </div>
+    </div>
+
+
+    <div class="submitting" id="submitting-overlay"><div class="spinner"></div></div>
+
+    <div class="left-panel">
+        <div class="word-input-wrap">
+            <input type="text" id="word-input" placeholder="впиши збор..." autocomplete="off" spellcheck="false" disabled/>
+        </div>
+        <div class="guessed-list" id="guessed-list"></div>
+    </div>
+
+    <div class="code-wrap">
+        <div class="code-content" id="code-content"></div>
+    </div>
+
+    <form id="real-form" th:action="@{/game/guess}" method="post">
+        <input type="hidden" name="guess" id="final-guess">
+        <input type="hidden" name="puzzleId" th:value="${puzzle.id}">
+    </form>
+</div>
+
+<div class="statusbar">
+    <div>Предизвик: <span th:text="${puzzle.dayNumber}">?</span></div>
+    <div>Погодени: <span id="hit-count">0</span> / <span id="total-blanks">?</span></div>
+    <div>Обиди: <span id="try-count">0</span></div>
+    <div>Тајмер: <span id="timer-val">00:00</span></div>
+</div>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+const SOLUTION_RAW = /*[[${puzzle.solution}]]*/ '';
+const SNIPPET_RAW  = /*[[${puzzle.snippet}]]*/  '';
+const HAS_RESULT   = /*[[${hasGuessed != null and hasGuessed}]]*/ false;
+
+let gameStarted   = false;
+let gameOver      = HAS_RESULT;
+let secs          = 0, timerInt = null;
+let guessedWords  = [];
+let revealedCount = 0;
+let totalBlanks   = 0;
+
+
+function tokenize(code) {
+    const tokens = [];
+    let i = 0;
+    while (i < code.length) {
+        if (code[i] === '\n') {
+            tokens.push({type:'newline', val:'\n'}); i++;
+        } else if (/[^\S\n]/.test(code[i])) {
+            let s='';
+            while (i<code.length && /[^\S\n]/.test(code[i])) { s+=code[i]; i++; }
+            tokens.push({type:'space', val:s});
+        } else if (/\w/.test(code[i])) {
+            let w='';
+            while (i<code.length && /\w/.test(code[i])) { w+=code[i]; i++; }
+            tokens.push({type:'word', val:w});
+        } else {
+            tokens.push({type:'sym', val:code[i]}); i++;
+        }
+    }
+    return tokens;
+}
+
+
+function buildCodeDisplay() {
+    const tokens  = tokenize(SNIPPET_RAW);
+    const container = document.getElementById('code-content');
+    container.innerHTML = '';
+    let count = 0;
+
+    tokens.forEach((t, idx) => {
+        if (t.type === 'newline') {
+            container.appendChild(document.createTextNode('\n'));
+        } else if (t.type === 'space') {
+            container.appendChild(document.createTextNode(t.val));
+        } else if (t.type === 'sym') {
+
+            const box = document.createElement('span');
+            box.className = 'blank';
+            box.dataset.word = t.val.toUpperCase();
+            box.dataset.original = t.val;
+            box.style.width = (t.val.length * 9 + 6) + 'px';
+            box.id = 'tok-' + idx;
+            container.appendChild(box);
+            count++;
+        } else {
+
+            const box = document.createElement('span');
+            box.className = 'blank';
+            box.dataset.word = t.val.toUpperCase();
+            box.dataset.original = t.val;
+            box.style.width = (t.val.length * 9 + 6) + 'px';
+            box.id = 'tok-' + idx;
+            container.appendChild(box);
+            count++;
+        }
+    });
+
+    totalBlanks = count;
+    document.getElementById('total-blanks').textContent = count;
+}
+
+
+function startGame() {
+    document.getElementById('start-overlay').style.display = 'none';
+    const inp = document.getElementById('word-input');
+    inp.disabled = false;
+    inp.focus();
+    gameStarted = true;
+
+    secs = 0;
+    timerInt = setInterval(() => {
+        secs++;
+        const m = String(Math.floor(secs/60)).padStart(2,'0');
+        const s = String(secs%60).padStart(2,'0');
+        document.getElementById('timer-val').textContent = m + ':' + s;
+    }, 1000);
+}
+
+
+document.getElementById('word-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitWord(); }
+});
+
+function submitWord() {
+    if (!gameStarted || gameOver) return;
+    const inp  = document.getElementById('word-input');
+    const word = inp.value.trim();
+    if (!word) return;
+    inp.value = '';
+
+    const wordUp = word.toUpperCase();
+    if (guessedWords.includes(wordUp)) return;
+    guessedWords.push(wordUp);
+    document.getElementById('try-count').textContent = guessedWords.length;
+
+
+    let count = 0;
+    document.querySelectorAll('.blank:not(.revealed):not(.is-solution)').forEach(box => {
+        if (box.dataset.word === wordUp) count++;
+    });
+
+    if (count > 0) {
+
+        document.querySelectorAll('.blank').forEach(box => {
+            if (box.dataset.word === wordUp) {
+                box.textContent = box.dataset.original;
+                box.style.width = 'auto';
+                box.classList.add('revealed');
+            }
+        });
+        revealedCount += count;
+        addToList(wordUp, count, true);
+        document.getElementById('hit-count').textContent = revealedCount;
+
+
+        const remaining = document.querySelectorAll('.blank:not(.revealed)').length;
+        if (remaining === 0) {
+            onWin();
+        }
+    } else {
+        addToList(wordUp, 0, false);
+    }
+}
+
+function addToList(word, count, hit) {
+    const list = document.getElementById('guessed-list');
+    const item = document.createElement('div');
+    item.className = 'guessed-item ' + (hit ? 'hit' : 'miss');
+    item.innerHTML = `<span>${word.toLowerCase()}</span><span class="cnt">${count > 0 ? count : '✗'}</span>`;
+    list.insertBefore(item, list.firstChild);
+}
+
+function stopTimer() {
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    document.getElementById('timer-val').classList.add('done');
+}
+
+
+function onWin() {
+    gameOver = true;
+    stopTimer();
+    document.getElementById('word-input').disabled = true;
+    document.getElementById('submitting-overlay').classList.add('show');
+    document.getElementById('final-guess').value = 'SOLVED';
+
+    setTimeout(() => document.getElementById('real-form').submit(), 500);
+}
+
+buildCodeDisplay();
+/*]]>*/
+</script>
+</body>
+</html>
